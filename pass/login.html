@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Secure Login System with SHA-256 Password Hashing">
+    <meta name="author" content="PRJN-260 - Cybersecurity Project">
+    <title>Secure Login System | PRJN-260</title>
+    <style>
+        /* ===== RESET & BASE STYLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background particles */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+            animation: float 15s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* ===== MAIN CONTAINER ===== */
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            width: 100%;
+            max-width: 450px;
+            animation: slideIn 0.6s ease-out;
+            position: relative;
+            z-index: 1;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px 30px;
+            text-align: center;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: white;
+            border-radius: 50% 50% 0 0;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header .icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.95;
+            font-size: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .project-info {
+            margin-top: 10px;
+            font-size: 12px;
+            opacity: 0.8;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ===== FORM CONTAINER ===== */
+        .form-container {
+            padding: 50px 35px 40px;
+        }
+
+        /* ===== TAB BUTTONS ===== */
+        .tab-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 35px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            background: #f5f5f5;
+            color: #666;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .tab-btn:hover::before {
+            left: 100%;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .tab-btn:hover:not(.active) {
+            background: #e8e8e8;
+            transform: translateY(-1px);
+        }
+
+        /* ===== MESSAGES ===== */
+        .message {
+            padding: 14px 18px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            display: none;
+            animation: slideDown 0.4s ease;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+
+        .message.success::before {
+            content: '✓ ';
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+
+        .message.error::before {
+            content: '✗ ';
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        /* ===== FORM SECTIONS ===== */
+        .form-section {
+            display: none;
+        }
+
+        .form-section.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* ===== FORM GROUPS ===== */
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+            letter-spacing: 0.3px;
+        }
+
+        label .required {
+            color: #e74c3c;
+            margin-left: 2px;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background: #fafafa;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+            background: white;
+        }
+
+        input[type="text"]::placeholder,
+        input[type="password"]::placeholder {
+            color: #aaa;
+        }
+
+        /* ===== PASSWORD STRENGTH INDICATOR ===== */
+        .password-strength {
+            margin-top: 10px;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .password-strength-bar {
+            height: 100%;
+            width: 0;
+            transition: all 0.4s ease;
+            border-radius: 3px;
+        }
+
+        .strength-weak { 
+            background: linear-gradient(90deg, #ff4444, #ff6666);
+            width: 33%; 
+        }
+        
+        .strength-medium { 
+            background: linear-gradient(90deg, #ffbb33, #ffd700);
+            width: 66%; 
+        }
+        
+        .strength-strong { 
+            background: linear-gradient(90deg, #00C851, #00e676);
+            width: 100%; 
+        }
+
+        .strength-text {
+            font-size: 12px;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+
+        .strength-text.weak { color: #ff4444; }
+        .strength-text.medium { color: #ffbb33; }
+        .strength-text.strong { color: #00C851; }
+
+        /* ===== SUBMIT BUTTON ===== */
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .submit-btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .submit-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #f9f9f9;
+            border-top: 1px solid #eee;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* ===== LOADING SPINNER ===== */
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            margin-left: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ===== RESPONSIVE DESIGN ===== */
+        @media (max-width: 480px) {
+            .container {
+                max-width: 100%;
+                margin: 10px;
+            }
+
+            .header {
+                padding: 30px 20px;
+            }
+
+            .header h1 {
+                font-size: 26px;
+            }
+
+            .form-container {
+                padding: 40px 25px 30px;
+            }
+        }
+
+        /* ===== SECURITY BADGE ===== */
+        .security-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            margin-top: 8px;
+        }
+
+        .security-badge::before {
+            content: '🔒';
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <div class="header">
+            <div class="icon">🔐</div>
+            <h1>Secure Login System</h1>
+            <p>Password Protected with SHA-256 Hashing</p>
+            <div class="security-badge">256-bit Encryption</div>
+            <div class="project-info">PRJN-260 | Cybersecurity Project</div>
+        </div>
+
+        <!-- Form Container -->
+        <div class="form-container">
+            <!-- Tab Buttons -->
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="switchTab('login')">
+                    Login
+                </button>
+                <button class="tab-btn" onclick="switchTab('register')">
+                    Register
+                </button>
+            </div>
+
+            <!-- Message Display -->
+            <div id="message" class="message"></div>
+
+            <!-- Login Form -->
+            <div id="login-form" class="form-section active">
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="login-username">
+                            Username <span class="required">*</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            id="login-username" 
+                            required 
+                            placeholder="Enter your username"
+                            autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">
+                            Password <span class="required">*</span>
+                        </label>
+                        <input 
+                            type="password" 
+                            id="login-password" 
+                            required 
+                            placeholder="Enter your password"
+                            autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="submit-btn" id="login-btn">
+                        Login
+                    </button>
+                </form>
+            </div>
+
+            <!-- Register Form -->
+            <div id="register-form" class="form-section">
+                <form onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label for="register-username">
+                            Username <span class="required">*</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            id="register-username" 
+                            required 
+                            placeholder="Choose a username (min 3 characters)"
+                            autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password">
+                            Password <span class="required">*</span>
+                        </label>
+                        <input 
+                            type="password" 
+                            id="register-password" 
+                            required 
+                            placeholder="Choose a strong password (min 6 characters)"
+                            oninput="checkPasswordStrength(this.value)"
+                            autocomplete="new-password">
+                        <div class="password-strength">
+                            <div id="strength-bar" class="password-strength-bar"></div>
+                        </div>
+                        <div id="strength-text" class="strength-text"></div>
+                    </div>
+                    <button type="submit" class="submit-btn" id="register-btn">
+                        Create Account
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            🎓 Educational Project | Domain: Cybersecurity & Digital Forensics<br>
+            <a href="https://github.com" target="_blank">View Documentation</a>
+        </div>
+    </div>
+
+    <script>
+        // ===== CONFIGURATION =====
+        const API_URL = 'http://localhost:8000';
+
+        // ===== TAB SWITCHING =====
+        function switchTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Update form sections
+            document.querySelectorAll('.form-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(tab + '-form').classList.add('active');
+
+            // Clear message and reset password strength
+            hideMessage();
+            resetPasswordStrength();
+        }
+
+        // ===== MESSAGE HANDLING =====
+        function showMessage(message, type) {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = message;
+            messageEl.className = 'message show ' + type;
+            
+            // Auto-hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    hideMessage();
+                }, 5000);
+            }
+        }
+
+        function hideMessage() {
+            const messageEl = document.getElementById('message');
+            messageEl.className = 'message';
+        }
+
+        // ===== LOGIN HANDLER =====
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            const submitBtn = document.getElementById('login-btn');
+
+            // Disable button and show loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Logging in<span class="spinner"></span>';
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showMessage(data.message, 'success');
+                    document.getElementById('login-username').value = '';
+                    document.getElementById('login-password').value = '';
+                    
+                    // Simulate redirect to dashboard (in real app)
+                    console.log('✓ Login successful for user:', username);
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Connection error:', error);
+                showMessage('⚠ Connection error. Make sure the server is running on port 8000.', 'error');
+            } finally {
+                // Re-enable button
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Login';
+            }
+        }
+
+        // ===== REGISTER HANDLER =====
+        async function handleRegister(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('register-username').value.trim();
+            const password = document.getElementById('register-password').value;
+            const submitBtn = document.getElementById('register-btn');
+
+            // Client-side validation
+            if (username.length < 3) {
+                showMessage('Username must be at least 3 characters long', 'error');
+                return;
+            }
+
+            if (password.length < 6) {
+                showMessage('Password must be at least 6 characters long', 'error');
+                return;
+            }
+
+            // Disable button and show loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Creating Account<span class="spinner"></span>';
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showMessage(data.message, 'success');
+                    document.getElementById('register-username').value = '';
+                    document.getElementById('register-password').value = '';
+                    resetPasswordStrength();
+                    
+                    console.log('✓ Registration successful for user:', username);
+                    
+                    // Auto-switch to login tab after 2 seconds
+                    setTimeout(() => {
+                        document.querySelectorAll('.tab-btn')[0].click();
+                    }, 2000);
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Connection error:', error);
+                showMessage('⚠ Connection error. Make sure the server is running on port 8000.', 'error');
+            } finally {
+                // Re-enable button
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Create Account';
+            }
+        }
+
+        // ===== PASSWORD STRENGTH CHECKER =====
+        function checkPasswordStrength(password) {
+            const strengthBar = document.getElementById('strength-bar');
+            const strengthText = document.getElementById('strength-text');
+            
+            if (password.length === 0) {
+                resetPasswordStrength();
+                return;
+            }
+
+            let strength = 0;
+            let feedback = [];
+            
+            // Length check
+            if (password.length >= 8) {
+                strength++;
+            } else {
+                feedback.push('at least 8 characters');
+            }
+            
+            // Uppercase and lowercase check
+            if (/[a-z]/.test(password) && /[A-Z]/.test(password)) {
+                strength++;
+            } else {
+                feedback.push('uppercase & lowercase');
+            }
+            
+            // Number check
+            if (/\d/.test(password)) {
+                strength++;
+            } else {
+                feedback.push('numbers');
+            }
+            
+            // Special character check
+            if (/[^a-zA-Z0-9]/.test(password)) {
+                strength++;
+            } else {
+                feedback.push('special characters');
+            }
+
+            // Update visual indicator
+            if (strength <= 1) {
+                strengthBar.className = 'password-strength-bar strength-weak';
+                strengthText.className = 'strength-text weak';
+                strengthText.textContent = '⚠ Weak password - Add: ' + feedback.join(', ');
+            } else if (strength <= 3) {
+                strengthBar.className = 'password-strength-bar strength-medium';
+                strengthText.className = 'strength-text medium';
+                strengthText.textContent = '⚡ Medium password - Consider adding: ' + feedback.join(', ');
+            } else {
+                strengthBar.className = 'password-strength-bar strength-strong';
+                strengthText.className = 'strength-text strong';
+                strengthText.textContent = '✓ Strong password!';
+            }
+        }
+
+        function resetPasswordStrength() {
+            document.getElementById('strength-bar').className = 'password-strength-bar';
+            document.getElementById('strength-text').textContent = '';
+        }
+
+        // ===== CONSOLE INFORMATION =====
+        console.log('%c🔐 Secure Login System', 'font-size: 20px; font-weight: bold; color: #667eea;');
+        console.log('%cProject: PRJN-260', 'color: #764ba2;');
+        console.log('%cDomain: Cybersecurity & Digital Forensics', 'color: #764ba2;');
+        console.log('%cSecurity: SHA-256 Password Hashing', 'color: #764ba2;');
+        console.log('%c━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'color: #ccc;');
+        console.log('Backend API:', API_URL);
+        console.log('Make sure the Python server is running!');
+    </script>
+</body>
+</html>
